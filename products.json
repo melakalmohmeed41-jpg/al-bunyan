@@ -101,15 +101,15 @@
     "description": "دريل قياس 28 ml بقدرة 1200 واط",
     "price": 92000,
     "category": "دريل",
-    "image": null
+    "image": "images/tam-drill-28mm-tm28k.jpg"
   },
   {
     "id": 30,
-    "name": "دريل 36 ml 1600 واط",
-    "description": "دريل قياس 36 ml بقدرة 1600 واط",
+    "name": "دريل 36 ml 1800 واط",
+    "description": "دريل قياس 36 ml بقدرة 1800 واط",
     "price": 110000,
     "category": "دريل",
-    "image": null
+    "image": "images/tam-drill-36mm-tm36k.jpg"
   },
   {
     "id": 31,
