@@ -45,7 +45,28 @@ app.put("/api/products/:id", requireAdmin, function (req, res) {
   }
   res.json({ id: Number(req.params.id), name, description, price, category, image: image || null });
 });
-app.listen(3000, function () {
-  console.log("Server running on http://localhost:3000");
+const productCount = db.prepare("SELECT COUNT(*) AS n FROM products").get().n;
+if (productCount === 0) {
+  const seedPath = path.join(__dirname, "products-seed.json");
+  if (fs.existsSync(seedPath)) {
+    const items = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+    const insert = db.prepare("INSERT INTO products (id, name, description, price, category, image) VALUES (?, ?, ?, ?, ?, ?)");
+    try {
+      db.exec("BEGIN");
+      items.forEach(function (p) {
+        insert.run(p.id, p.name, p.description || null, p.price, p.category || null, p.image || null);
+      });
+      db.exec("COMMIT");
+      console.log("Seeded " + items.length + " products");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      console.log("Seed failed:", err.message);
+    }
+  }
+}
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, function () {
+  console.log("Server running on port " + PORT);
 });
 
