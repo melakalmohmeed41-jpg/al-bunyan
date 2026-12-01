@@ -5,24 +5,36 @@ const phone = "9647811138601"; // 9647811138601
 let products = [];
 const PAGE_SIZE = 20;
 let visibleCount = PAGE_SIZE;
-const isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+const API_URL = "https://al-bunyan-production.up.railway.app/api/products";
 
-const API_URL = isLocal
-  ? "http://localhost:3000/api/products"
-  : "products.json";
-
-fetch(API_URL)
-  .then(function (response) {
-    return response.json();
-  })
-  .then(function (data) {
-    products = data.sort(function (a, b) {
-      return (b.image ? 1 : 0) - (a.image ? 1 : 0);
+function loadProducts() {
+  return fetch(API_URL, { signal: AbortSignal.timeout(5000) })
+    .then(function (response) {
+      if (!response.ok) {
+        throw new Error("API error");
+      }
+      return response.json();
+    })
+    .then(function (data) {
+      if (!Array.isArray(data)) {
+        throw new Error("Bad data");
+      }
+      return data;
+    })
+    .catch(function () {
+      return fetch("products.json").then(function (response) {
+        return response.json();
+      });
     });
-    renderProducts(products);
-  });
+}
 
-function renderProducts(list) {
+loadProducts().then(function (data) {
+  products = data.sort(function (a, b) {
+    return (b.image ? 1 : 0) - (a.image ? 1 : 0);
+  });
+  renderProducts(products);
+});
+ function renderProducts(list) {
   const container = document.getElementById("products-container");
   container.innerHTML = "<h2>منتجاتنا</h2>";
     if (list.length === 0) {
@@ -56,7 +68,7 @@ function renderProducts(list) {
       visibleCount += PAGE_SIZE;
       renderProducts(list);
     });
-    container.appendChild(moreBtn);
+        container.appendChild(moreBtn);
   }
 }
 
