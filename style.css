@@ -5,7 +5,7 @@ body {
 
 }
 header {
-      background-color:  #2c3e50;
+      background-color:  #2b526f;
       color: white;
       padding: 20px;
       text-align: center;
@@ -28,12 +28,12 @@ nav a {
 
  }   
  .product h3 {
-      color: #2c3e50;
+      color: #2b526f;
       margin-top: 0;
 
  } 
  .product button {
-      background-color: #2c3e50;
+      background-color: #2b526f;
       color: white;
       border: none;
       padding: 10px 20px;
@@ -47,7 +47,7 @@ nav a {
 
   }
   footer {
-      background-color: #2c3e50;
+      background-color: #2b526f;
       color: white;
       text-align: center;
       padding: 15px;
@@ -72,7 +72,7 @@ nav a {
   margin: 20px auto;
   padding: 10px;
   font-size: 16px;
-  border: 1px solid #2c3e50;
+  border: 1px solid #2b526f;
   border-radius: 5px;
 }
 @media (max-width: 700px) {
@@ -89,7 +89,7 @@ nav a {
 }
 .order-btn {
   display: inline-block;
-  background-color: #2c3e50;
+  background-color: #2b526f;
   color: white;
   padding: 10px 20px;
   border-radius: 5px;
@@ -106,7 +106,7 @@ nav a {
 }
 
 #categories button {
-  background-color: #2c3e50;
+  background-color: #2b526f;
   color: white;
   border: none;
   padding: 8px 16px;
@@ -159,7 +159,7 @@ main h2 {
   display: block;
   margin: 20px auto;
   padding: 10px 24px;
-  background-color: #2c3e50;
+  background-color: #2b526f;
   color: white;
   border: none;
   border-radius: 6px;
@@ -167,7 +167,7 @@ main h2 {
   font-size: 16px;
 }
 .price {
-  color: #d35400;
+  color: #8f6210;
   font-weight: bold;
   font-size: 18px;
 }
@@ -181,4 +181,27 @@ main h2 {
 }
 #categories button.active {
   background-color: #e67e22;
+}
+.banner {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+header {
+  padding: 0;
+}
+
+nav {
+  padding: 12px 0;
+  background-color: #2b526f;
 }

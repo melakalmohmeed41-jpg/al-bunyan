@@ -119,3 +119,8 @@ document.getElementById("products-container").addEventListener("click", function
 lightbox.addEventListener("click", function () {
   lightbox.classList.remove("open");
 });
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js");
+  });
+}
