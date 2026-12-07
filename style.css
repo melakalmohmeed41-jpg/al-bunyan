@@ -205,3 +205,68 @@ nav {
   padding: 12px 0;
   background-color: #2b526f;
 }
+.details-btn {
+  margin-inline-end: 8px;
+}
+
+#product-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 900;
+}
+
+#product-modal.open {
+  display: flex;
+}
+
+.modal-box {
+  position: relative;
+  background-color: white;
+  border-radius: 10px;
+  padding: 20px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.modal-box img {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.modal-box h2 {
+  color: #2b526f;
+}
+
+#modal-close {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background-color: #eee;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.share-btn {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 10px 20px;
+  border-radius: 5px;
+  background-color: #2b526f;
+  color: white;
+  text-decoration: none;
+  font-size: 16px;
+}

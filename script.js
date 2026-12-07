@@ -33,6 +33,7 @@ loadProducts().then(function (data) {
     return (b.image ? 1 : 0) - (a.image ? 1 : 0);
   });
   renderProducts(products);
+    showFromHash();
 });
  function renderProducts(list) {
   const container = document.getElementById("products-container");
@@ -55,8 +56,12 @@ loadProducts().then(function (data) {
       <h3>${product.name}</h3>
       <p>${product.description}</p>
       <p class="price">السعر ${product.price} دينار</p>
+      <button class="details-btn" type="button">التفاصيل</button>
       <a class="order-btn" href="https://wa.me/${phone}?text=${message}" target="_blank">اطلب الان</a>
     `;
+        box.querySelector(".details-btn").addEventListener("click", function () {
+      location.hash = product.id;
+    });
     container.appendChild(box);
   });
 
@@ -124,3 +129,87 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js");
   });
 }
+const productModal = document.getElementById("product-modal");
+const modalContent = document.getElementById("modal-content");
+
+function openProduct(id) {
+  const product = products.find(function (p) {
+    return String(p.id) === String(id);
+  });
+  if (!product) {
+    return;
+  }
+  modalContent.innerHTML = "";
+
+  if (product.image) {
+    const img = document.createElement("img");
+    img.src = product.image;
+    img.alt = product.name;
+    img.onerror = function () {
+      img.remove();
+    };
+    modalContent.appendChild(img);
+  }
+
+  const title = document.createElement("h2");
+  title.textContent = product.name;
+  modalContent.appendChild(title);
+
+  const desc = document.createElement("p");
+  desc.textContent = product.description;
+  modalContent.appendChild(desc);
+
+  const price = document.createElement("p");
+  price.className = "price";
+  price.textContent = "السعر " + product.price + " دينار";
+  modalContent.appendChild(price);
+
+  const order = document.createElement("a");
+  order.className = "order-btn";
+  order.textContent = "اطلب الان";
+  order.target = "_blank";
+  order.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent("اريد طلب: " + product.name);
+  modalContent.appendChild(order);
+
+  const share = document.createElement("a");
+  share.className = "share-btn";
+  share.textContent = "شارك المنتج";
+  share.target = "_blank";
+  const pageLink = location.origin + location.pathname + "#" + product.id;
+  share.href = "https://wa.me/?text=" + encodeURIComponent(product.name + "\n" + pageLink);
+  modalContent.appendChild(share);
+
+  productModal.classList.add("open");
+}
+
+function closeProduct() {
+  productModal.classList.remove("open");
+  if (location.hash) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+}
+
+function showFromHash() {
+  const id = location.hash.slice(1);
+  if (id) {
+    openProduct(id);
+  } else {
+    productModal.classList.remove("open");
+  }
+}
+
+window.addEventListener("hashchange", showFromHash);
+
+document.getElementById("modal-close").addEventListener("click", closeProduct);
+
+productModal.addEventListener("click", function (e) {
+  if (e.target === productModal) {
+    closeProduct();
+  }
+});
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") {
+    closeProduct();
+  }
+});
