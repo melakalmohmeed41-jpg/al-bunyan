@@ -34,6 +34,7 @@ loadProducts().then(function (data) {
   });
   renderProducts(products);
     showFromHash();
+
 });
  function renderProducts(list) {
   const container = document.getElementById("products-container");
@@ -57,10 +58,14 @@ loadProducts().then(function (data) {
       <p>${product.description}</p>
       <p class="price">السعر ${product.price} دينار</p>
       <button class="details-btn" type="button">التفاصيل</button>
+      <button class="cart-btn" type="button">أضف للسلة</button>
       <a class="order-btn" href="https://wa.me/${phone}?text=${message}" target="_blank">اطلب الان</a>
     `;
         box.querySelector(".details-btn").addEventListener("click", function () {
       location.hash = product.id;
+    });
+        box.querySelector(".cart-btn").addEventListener("click", function () {
+      addToCart(product.id);
     });
     container.appendChild(box);
   });
@@ -211,5 +216,189 @@ productModal.addEventListener("click", function (e) {
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") {
     closeProduct();
+  }
+});
+const CART_KEY = "al-bunyan-cart";
+let cart = loadCart();
+
+function loadCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function saveCart() {
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  } catch (err) {
+    console.log("Cart not saved");
+  }
+}
+
+function formatPrice(n) {
+  return Number(n).toLocaleString("en-US");
+}
+
+function buildLines(cartItems, productList) {
+  return cartItems
+    .map(function (item) {
+      const product = productList.find(function (p) {
+        return String(p.id) === String(item.id);
+      });
+      return product ? { product: product, qty: item.qty } : null;
+    })
+    .filter(function (line) {
+      return line !== null;
+    });
+}
+
+function buildOrderMessage(lines) {
+  let total = 0;
+  const rows = lines.map(function (line, i) {
+    const sum = Number(line.product.price) * line.qty;
+    total += sum;
+    return (i + 1) + ") " + line.product.name + " × " + line.qty + " = " + formatPrice(sum) + " دينار";
+  });
+  return "اريد طلب:\n" + rows.join("\n") + "\nالاجمالي: " + formatPrice(total) + " دينار";
+}
+
+function addToCart(id) {
+  const item = cart.find(function (i) {
+    return String(i.id) === String(id);
+  });
+  if (item) {
+    item.qty = Math.min(item.qty + 1, 99);
+  } else {
+    cart.push({ id: id, qty: 1 });
+  }
+  saveCart();
+  renderCart();
+}
+
+function changeQty(id, delta) {
+  const item = cart.find(function (i) {
+    return String(i.id) === String(id);
+  });
+  if (!item) {
+    return;
+  }
+  item.qty += delta;
+  if (item.qty <= 0) {
+    cart = cart.filter(function (i) {
+      return String(i.id) !== String(id);
+    });
+  } else if (item.qty > 99) {
+    item.qty = 99;
+  }
+  saveCart();
+  renderCart();
+}
+
+const cartToggle = document.getElementById("cart-toggle");
+const cartCount = document.getElementById("cart-count");
+const cartPanel = document.getElementById("cart-panel");
+const cartItems = document.getElementById("cart-items");
+const cartTotal = document.getElementById("cart-total");
+const cartSend = document.getElementById("cart-send");
+const cartClear = document.getElementById("cart-clear");
+
+function renderCart() {
+  if (products.length > 0) {
+    cart = cart.filter(function (item) {
+      return products.some(function (p) {
+        return String(p.id) === String(item.id);
+      });
+    });
+    saveCart();
+  }
+  const lines = buildLines(cart, products);
+  cartCount.textContent = lines.reduce(function (n, line) {
+    return n + line.qty;
+  }, 0);
+  cartItems.innerHTML = "";
+
+  if (lines.length === 0) {
+    cartItems.textContent = "السلة فاضية";
+    cartTotal.textContent = "";
+    cartSend.style.display = "none";
+    cartClear.style.display = "none";
+    return;
+  }
+
+  let total = 0;
+  lines.forEach(function (line) {
+    total += Number(line.product.price) * line.qty;
+
+    const row = document.createElement("div");
+    row.className = "cart-row";
+
+    const name = document.createElement("span");
+    name.className = "cart-name";
+    name.textContent = line.product.name;
+
+    const qtyBox = document.createElement("span");
+    qtyBox.className = "cart-qty";
+
+    const minus = document.createElement("button");
+    minus.type = "button";
+    minus.textContent = "−";
+    minus.addEventListener("click", function () {
+      changeQty(line.product.id, -1);
+    });
+
+    const qty = document.createElement("strong");
+    qty.textContent = line.qty;
+
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.textContent = "+";
+    plus.addEventListener("click", function () {
+      changeQty(line.product.id, 1);
+    });
+
+    qtyBox.appendChild(minus);
+    qtyBox.appendChild(qty);
+    qtyBox.appendChild(plus);
+    row.appendChild(name);
+    row.appendChild(qtyBox);
+    cartItems.appendChild(row);
+  });
+
+  cartTotal.textContent = "الاجمالي: " + formatPrice(total) + " دينار";
+  cartSend.style.display = "";
+  cartClear.style.display = "";
+  cartSend.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(buildOrderMessage(lines));
+}
+
+function openCart() {
+  renderCart();
+  cartPanel.classList.add("open");
+}
+
+function closeCart() {
+  cartPanel.classList.remove("open");
+}
+
+cartToggle.addEventListener("click", openCart);
+document.getElementById("cart-close").addEventListener("click", closeCart);
+
+cartPanel.addEventListener("click", function (e) {
+  if (e.target === cartPanel) {
+    closeCart();
+  }
+});
+
+cartClear.addEventListener("click", function () {
+  cart = [];
+  saveCart();
+  renderCart();
+});
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") {
+    closeCart();
   }
 });
