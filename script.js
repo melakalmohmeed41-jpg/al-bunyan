@@ -169,6 +169,15 @@ function openProduct(id) {
   price.textContent = "السعر " + product.price + " دينار";
   modalContent.appendChild(price);
 
+    const cartBtn = document.createElement("button");
+  cartBtn.className = "cart-btn";
+  cartBtn.type = "button";
+  cartBtn.textContent = "أضف للسلة";
+  cartBtn.addEventListener("click", function () {
+    addToCart(product.id);
+  });
+  modalContent.appendChild(cartBtn);
+
   const order = document.createElement("a");
   order.className = "order-btn";
   order.textContent = "اطلب الان";
