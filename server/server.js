@@ -45,6 +45,11 @@ app.put("/api/products/:id", requireAdmin, function (req, res) {
   }
   res.json({ id: Number(req.params.id), name, description, price, category, image: image || null });
 });
+app.get("/api/backup", requireAdmin, function (req, res) {
+  const products = db.prepare("SELECT * FROM products").all();
+  res.setHeader("Content-Disposition", "attachment; filename=backup.json");
+  res.json({ createdAt: new Date().toISOString(), products: products });
+});
 const productCount = db.prepare("SELECT COUNT(*) AS n FROM products").get().n;
 if (productCount === 0) {
   const seedPath = path.join(__dirname, "products-seed.json");
