@@ -50,6 +50,36 @@ app.get("/api/backup", requireAdmin, function (req, res) {
   res.setHeader("Content-Disposition", "attachment; filename=backup.json");
   res.json({ createdAt: new Date().toISOString(), products: products });
 });
+function makeBackup() {
+  const dbPath = process.env.DB_PATH || "shop.db";
+  const dir = path.join(path.dirname(dbPath), "backups");
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, "shop-" + new Date().toISOString().slice(0, 10) + ".db");
+  if (fs.existsSync(file)) {
+    fs.unlinkSync(file);
+  }
+  db.exec("VACUUM INTO '" + file.replace(/'/g, "''") + "'");
+  const old = fs.readdirSync(dir).filter(function (f) {
+    return /^shop-\d{4}-\d{2}-\d{2}\.db$/.test(f);
+  }).sort();
+  while (old.length > 7) {
+    fs.unlinkSync(path.join(dir, old.shift()));
+  }
+  console.log("Backup saved: " + file);
+}
+
+try {
+  makeBackup();
+} catch (err) {
+  console.log("Backup failed:", err.message);
+}
+setInterval(function () {
+  try {
+    makeBackup();
+  } catch (err) {
+    console.log("Backup failed:", err.message);
+  }
+}, 24 * 60 * 60 * 1000);
 const productCount = db.prepare("SELECT COUNT(*) AS n FROM products").get().n;
 if (productCount === 0) {
   const seedPath = path.join(__dirname, "products-seed.json");
