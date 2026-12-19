@@ -168,6 +168,8 @@ function openProduct(id) {
   price.className = "price";
   price.textContent = "السعر " + product.price + " دينار";
   modalContent.appendChild(price);
+    const actions = document.createElement("div");
+  actions.className = "modal-actions";
 
     const cartBtn = document.createElement("button");
   cartBtn.className = "cart-btn";
@@ -176,26 +178,23 @@ function openProduct(id) {
   cartBtn.addEventListener("click", function () {
     addToCart(product.id);
   });
-  modalContent.appendChild(cartBtn);
-
-  const order = document.createElement("a");
-  order.className = "order-btn";
-  order.textContent = "اطلب الان";
-  order.target = "_blank";
-  order.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent("اريد طلب: " + product.name);
-  modalContent.appendChild(order);
-
+  actions.appendChild(cartBtn);
   const share = document.createElement("a");
   share.className = "share-btn";
   share.textContent = "شارك المنتج";
   share.target = "_blank";
   const pageLink = location.origin + location.pathname + "#" + product.id;
   share.href = "https://wa.me/?text=" + encodeURIComponent(product.name + "\n" + pageLink);
-  modalContent.appendChild(share);
-
+  actions.appendChild(share);
+  const order = document.createElement("a");
+  order.className = "order-btn";
+  order.textContent = "اطلب الان";
+  order.target = "_blank";
+  order.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent("اريد طلب: " + product.name);
+  actions.appendChild(order);
+  modalContent.appendChild(actions);
   productModal.classList.add("open");
 }
-
 function closeProduct() {
   productModal.classList.remove("open");
   if (location.hash) {
