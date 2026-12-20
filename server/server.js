@@ -43,6 +43,7 @@ app.post("/api/products", requireAdmin, function (req, res) {
   const result = db
     .prepare("INSERT INTO products (name, description, price, category, image) VALUES (?, ?, ?, ?, ?)")
     .run(name, description, price, category, image || null);
+  logAction("add", Number(result.lastInsertRowid), name);
   res.status(201).json({ id: result.lastInsertRowid, name, description, price, category, image: image || null });
 });
 app.delete("/api/products/:id", requireAdmin, function (req, res) {
@@ -50,6 +51,7 @@ app.delete("/api/products/:id", requireAdmin, function (req, res) {
   if (result.changes === 0) {
     return res.status(404).json({ error: "المنتج غير موجود" });
   }
+  logAction("delete", Number(req.params.id), null);
   res.json({ deleted: req.params.id });
 });
 app.put("/api/products/:id", requireAdmin, function (req, res) {
@@ -61,11 +63,17 @@ app.put("/api/products/:id", requireAdmin, function (req, res) {
     return res.status(404).json({ error: "المنتج غير موجود" });
   }
   res.json({ id: Number(req.params.id), name, description, price, category, image: image || null });
+  logAction("edit", Number(req.params.id), name);
 });
 app.get("/api/backup", requireAdmin, function (req, res) {
   const products = db.prepare("SELECT * FROM products").all();
   res.setHeader("Content-Disposition", "attachment; filename=backup.json");
   res.json({ createdAt: new Date().toISOString(), products: products });
+});
+
+app.get("/api/audit", requireAdmin, function (req, res) {
+  const rows = db.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT 50").all();
+  res.json(rows);
 });
 function makeBackup() {
   const dbPath = process.env.DB_PATH || "shop.db";
@@ -121,4 +129,11 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, function () {
   console.log("Server running on port " + PORT);
 });
-
+function logAction(action, productId, details) {
+  try {
+    db.prepare("INSERT INTO audit_log (at, action, product_id, details) VALUES (?, ?, ?, ?)")
+      .run(new Date().toISOString(), action, productId || null, details || null);
+  } catch (err) {
+    console.log("Audit log failed:", err.message);
+  }
+}

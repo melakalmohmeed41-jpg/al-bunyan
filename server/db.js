@@ -10,4 +10,13 @@ db.exec(`
     image TEXT
   )
 `);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    action TEXT NOT NULL,
+    product_id INTEGER,
+    details TEXT
+  )
+`);
 module.exports = db;
