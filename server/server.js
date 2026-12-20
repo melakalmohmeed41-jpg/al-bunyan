@@ -3,6 +3,7 @@ const app = express();
 const cors = require("cors");
 app.use(express.json());
 app.use(cors());
+app.set("trust proxy", 1);
 
 app.get("/", function (req, res) {
   res.send("مرحبا من سيرفر البنيان");
@@ -15,11 +16,27 @@ app.get("/api/products", function (req, res) {
     const products = db.prepare("SELECT * FROM products").all();
   res.json(products);
 });
+const failedAttempts = new Map();
+const MAX_FAILS = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+
 function requireAdmin(req, res, next) {
+  const ip = req.ip;
+  const now = Date.now();
+  const entry = failedAttempts.get(ip);
+  if (entry && now - entry.first < WINDOW_MS && entry.count >= MAX_FAILS) {
+    return res.status(429).json({ error: "محاولات كثيرة، حاول بعد قليل" });
+  }
   if (!ADMIN_KEY || req.headers["x-admin-key"] !== ADMIN_KEY) {
+    if (!entry || now - entry.first >= WINDOW_MS) {
+      failedAttempts.set(ip, { count: 1, first: now });
+    } else {
+      entry.count += 1;
+    }
     return res.status(401).json({ error: "غير مصرح" });
   }
-  next() ;
+  failedAttempts.delete(ip);
+  next();
 }
 app.post("/api/products", requireAdmin, function (req, res) {
   const { name, description, price, category, image } = req.body;
