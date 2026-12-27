@@ -47,11 +47,12 @@ app.post("/api/products", requireAdmin, function (req, res) {
   res.status(201).json({ id: result.lastInsertRowid, name, description, price, category, image: image || null });
 });
 app.delete("/api/products/:id", requireAdmin, function (req, res) {
+  const existing = db.prepare("SELECT name FROM products WHERE id = ?").get(req.params.id);
   const result = db.prepare("DELETE FROM products WHERE id = ?").run(req.params.id);
   if (result.changes === 0) {
     return res.status(404).json({ error: "المنتج غير موجود" });
   }
-  logAction("delete", Number(req.params.id), null);
+  logAction("delete", Number(req.params.id), existing ? existing.name : null);
   res.json({ deleted: req.params.id });
 });
 app.put("/api/products/:id", requireAdmin, function (req, res) {
