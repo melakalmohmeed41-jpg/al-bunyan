@@ -85,11 +85,22 @@ loadProducts().then(function (data) {
 let selectedCategory = "الكل";
 
 const searchInput = document.getElementById("search-input");
+function normalizeText(value) {
+  return value
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي");
+}
 
 function applyFilters() {
   const text = searchInput.value.trim();
   const filtered = products.filter(function (product) {
-    const matchesText = product.name.includes(text);
+  const name = normalizeText(product.name + " " + product.category);
+const matchesText = normalizeText(text).split(" ").every(function (word) {
+  return name.includes(word);
+});
     const matchesCategory = selectedCategory === "الكل" || product.category === selectedCategory;
     return matchesText && matchesCategory;
   });
