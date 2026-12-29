@@ -38,7 +38,28 @@ function requireAdmin(req, res, next) {
   failedAttempts.delete(ip);
   next();
 }
-app.post("/api/products", requireAdmin, function (req, res) {
+const crypto = require("crypto");
+const sessions = new Map();
+const SESSION_MS = 8 * 60 * 60 * 1000;
+
+app.post("/api/login", requireAdmin, function (req, res) {
+  const token = crypto.randomBytes(32).toString("hex");
+  sessions.set(token, Date.now() + SESSION_MS);
+  res.json({ token });
+});
+function requireAuth(req, res, next) {
+  const token = req.headers["x-session-token"];
+  if (!token) {
+    return requireAdmin(req, res, next);
+  }
+  const expires = sessions.get(token);
+  if (expires && Date.now() < expires) {
+    return next();
+  }
+  sessions.delete(token);
+  res.status(401).json({ error: "انتهت الجلسة، ادخل من جديد" });
+}
+app.post("/api/products", requireAuth, function (req, res) {
   const { name, description, price, category, image } = req.body;
   const result = db
     .prepare("INSERT INTO products (name, description, price, category, image) VALUES (?, ?, ?, ?, ?)")
@@ -46,7 +67,7 @@ app.post("/api/products", requireAdmin, function (req, res) {
   logAction("add", Number(result.lastInsertRowid), name);
   res.status(201).json({ id: result.lastInsertRowid, name, description, price, category, image: image || null });
 });
-app.delete("/api/products/:id", requireAdmin, function (req, res) {
+app.delete("/api/products/:id", requireAuth, function (req, res) {
   const existing = db.prepare("SELECT name FROM products WHERE id = ?").get(req.params.id);
   const result = db.prepare("DELETE FROM products WHERE id = ?").run(req.params.id);
   if (result.changes === 0) {
@@ -55,7 +76,7 @@ app.delete("/api/products/:id", requireAdmin, function (req, res) {
   logAction("delete", Number(req.params.id), existing ? existing.name : null);
   res.json({ deleted: req.params.id });
 });
-app.put("/api/products/:id", requireAdmin, function (req, res) {
+app.put("/api/products/:id", requireAuth, function (req, res) {
   const { name, description, price, category, image } = req.body;
   const result = db
     .prepare("UPDATE products SET name = ?, description = ?, price = ?, category = ?, image = ? WHERE id = ?")
@@ -66,13 +87,13 @@ app.put("/api/products/:id", requireAdmin, function (req, res) {
   res.json({ id: Number(req.params.id), name, description, price, category, image: image || null });
   logAction("edit", Number(req.params.id), name);
 });
-app.get("/api/backup", requireAdmin, function (req, res) {
+app.get("/api/backup", requireAuth, function (req, res) {
   const products = db.prepare("SELECT * FROM products").all();
   res.setHeader("Content-Disposition", "attachment; filename=backup.json");
   res.json({ createdAt: new Date().toISOString(), products: products });
 });
 
-app.get("/api/audit", requireAdmin, function (req, res) {
+app.get("/api/audit", requireAuth, function (req, res) {
   const rows = db.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT 50").all();
   res.json(rows);
 });
