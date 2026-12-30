@@ -164,6 +164,8 @@ main h2 {
   border: none;
   border-radius: 6px;
   cursor: pointer;
+    grid-column: 1 / -1;
+  flex-basis: 100%;
   font-size: 16px;
 }
 .price {
