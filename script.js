@@ -250,10 +250,16 @@ document.addEventListener("keydown", function (e) {
   }
 });
 const CART_KEY = "al-bunyan-cart";
+const CART_TIME_KEY = "al-bunyan-cart-time";
+const CART_MAX_AGE = 12 * 60 * 60 * 1000;
 let cart = loadCart();
 
 function loadCart() {
   try {
+    const time = Number(localStorage.getItem(CART_TIME_KEY));
+if (Date.now() - time > CART_MAX_AGE) {
+  return [];
+}
     const saved = JSON.parse(localStorage.getItem(CART_KEY));
     return Array.isArray(saved) ? saved : [];
   } catch (err) {
@@ -263,7 +269,11 @@ function loadCart() {
 
 function saveCart() {
   try {
-    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    const data = JSON.stringify(cart);
+if (data !== localStorage.getItem(CART_KEY)) {
+  localStorage.setItem(CART_KEY, data);
+  localStorage.setItem(CART_TIME_KEY, String(Date.now()));
+}
   } catch (err) {
     console.log("Cart not saved");
   }
