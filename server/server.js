@@ -59,6 +59,33 @@ function requireAuth(req, res, next) {
   sessions.delete(token);
   res.status(401).json({ error: "انتهت الجلسة، ادخل من جديد" });
 }
+app.post("/api/prices", requireAuth, function (req, res) {
+  const category = req.body.category;
+  const percent = Number(req.body.percent);
+  if (!category || !percent || percent < -50 || percent > 50) {
+    return res.status(400).json({ error: "تأكد من التصنيف والنسبة" });
+  }
+  const rows = db.prepare("SELECT id, name, price FROM products WHERE category = ?").all(category);
+  const changes = rows.map(function (p) {
+    const rounded = Math.round((p.price * (100 + percent)) / 100 / 250) * 250;
+    return { id: p.id, name: p.name, oldPrice: p.price, newPrice: rounded > 0 ? rounded : p.price };
+  });
+  if (req.body.apply === true) {
+    const update = db.prepare("UPDATE products SET price = ? WHERE id = ?");
+    db.exec("BEGIN");
+    try {
+      changes.forEach(function (c) {
+        update.run(c.newPrice, c.id);
+      });
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      return res.status(500).json({ error: "ما تغير شي، صار خطأ" });
+    }
+    logAction("prices", null, category + " " + percent + "%");
+  }
+  res.json({ applied: req.body.apply === true, changes });
+});
 app.post("/api/products", requireAuth, function (req, res) {
   const { name, description, price, category, image } = req.body;
   const result = db
