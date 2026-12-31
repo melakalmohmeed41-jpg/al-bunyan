@@ -19,4 +19,11 @@ db.exec(`
     details TEXT
   )
 `);
+const columns = db.prepare("PRAGMA table_info(products)").all();
+const hasAvailable = columns.some(function (c) {
+  return c.name === "available";
+});
+if (!hasAvailable) {
+  db.exec("ALTER TABLE products ADD COLUMN available INTEGER NOT NULL DEFAULT 1");
+}
 module.exports = db;

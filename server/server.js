@@ -76,6 +76,15 @@ app.delete("/api/products/:id", requireAuth, function (req, res) {
   logAction("delete", Number(req.params.id), existing ? existing.name : null);
   res.json({ deleted: req.params.id });
 });
+app.put("/api/products/:id/available", requireAuth, function (req, res) {
+  const value = req.body.available ? 1 : 0;
+  const result = db.prepare("UPDATE products SET available = ? WHERE id = ?").run(value, req.params.id);
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "المنتج غير موجود" });
+  }
+  logAction(value ? "available" : "unavailable", Number(req.params.id), null);
+  res.json({ id: Number(req.params.id), available: value });
+});
 app.put("/api/products/:id", requireAuth, function (req, res) {
   const { name, description, price, category, image } = req.body;
   const result = db
