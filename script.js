@@ -67,6 +67,13 @@ loadProducts().then(function (data) {
         box.querySelector(".cart-btn").addEventListener("click", function () {
       addToCart(product.id);
     });
+    if (product.available === 0) {
+  box.classList.add("unavailable");
+  const cartBtn = box.querySelector(".cart-btn");
+  cartBtn.textContent = "غير متوفر";
+  cartBtn.disabled = true;
+  box.querySelector(".order-btn").remove();
+}
     container.appendChild(box);
   });
 
@@ -203,6 +210,11 @@ function openProduct(id) {
   order.target = "_blank";
   order.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent("اريد طلب: " + product.name);
   actions.appendChild(order);
+  if (product.available === 0) {
+  cartBtn.textContent = "غير متوفر";
+  cartBtn.disabled = true;
+  order.remove();
+}
   modalContent.appendChild(actions);
   productModal.classList.add("open");
 }
@@ -265,7 +277,7 @@ function buildLines(cartItems, productList) {
   return cartItems
     .map(function (item) {
       const product = productList.find(function (p) {
-        return String(p.id) === String(item.id);
+        return String(p.id) === String(item.id) && p.available !== 0;
       });
       return product ? { product: product, qty: item.qty } : null;
     })

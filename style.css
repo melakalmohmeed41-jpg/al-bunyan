@@ -480,3 +480,15 @@ body {
   box-sizing: border-box;
   text-align: center;
 }
+.unavailable img {
+  opacity: 0.45;
+}
+
+.unavailable .cart-btn {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.cart-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
