@@ -26,4 +26,11 @@ const hasAvailable = columns.some(function (c) {
 if (!hasAvailable) {
   db.exec("ALTER TABLE products ADD COLUMN available INTEGER NOT NULL DEFAULT 1");
 }
+db.exec(`
+  CREATE TABLE IF NOT EXISTS stock (
+    product_id INTEGER PRIMARY KEY,
+    qty INTEGER NOT NULL DEFAULT 0,
+    buy_price REAL NOT NULL DEFAULT 0
+  )
+`);
 module.exports = db;

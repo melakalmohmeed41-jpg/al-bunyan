@@ -59,6 +59,27 @@ function requireAuth(req, res, next) {
   sessions.delete(token);
   res.status(401).json({ error: "انتهت الجلسة، ادخل من جديد" });
 }
+app.get("/api/stock", requireAuth, function (req, res) {
+  res.json(db.prepare("SELECT * FROM stock").all());
+});
+
+app.put("/api/stock/:id", requireAuth, function (req, res) {
+  const qty = Number(req.body.qty);
+  const buyPrice = Number(req.body.buy_price);
+  if (!Number.isInteger(qty) || qty < 0 || !(buyPrice >= 0)) {
+    return res.status(400).json({ error: "تأكد من الكمية وسعر الشراء" });
+  }
+  const product = db.prepare("SELECT id FROM products WHERE id = ?").get(req.params.id);
+  if (!product) {
+    return res.status(404).json({ error: "المنتج غير موجود" });
+  }
+  db.prepare(
+    "INSERT INTO stock (product_id, qty, buy_price) VALUES (?, ?, ?) " +
+    "ON CONFLICT(product_id) DO UPDATE SET qty = excluded.qty, buy_price = excluded.buy_price"
+  ).run(product.id, qty, buyPrice);
+  logAction("stock", product.id, "qty " + qty);
+  res.json({ product_id: product.id, qty, buy_price: buyPrice });
+});
 app.post("/api/prices", requireAuth, function (req, res) {
   const category = req.body.category;
   const percent = Number(req.body.percent);
