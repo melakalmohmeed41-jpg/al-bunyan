@@ -413,6 +413,26 @@ function renderCart() {
   cartClear.style.display = "";
   cartSend.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(buildOrderMessage(lines));
 }
+let lastSentOrder = "";
+
+cartSend.addEventListener("click", function () {
+  const items = cart.map(function (item) {
+    return { id: item.id, qty: item.qty };
+  });
+  const body = JSON.stringify({ items: items });
+  if (items.length === 0 || body === lastSentOrder) {
+    return;
+  }
+  lastSentOrder = body;
+  fetch(API_URL.replace("/api/products", "/api/orders"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body,
+    keepalive: true
+  }).catch(function () {
+    lastSentOrder = "";
+  });
+});
 
 function openCart() {
   renderCart();
