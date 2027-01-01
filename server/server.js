@@ -147,7 +147,8 @@ app.put("/api/products/:id", requireAuth, function (req, res) {
 app.get("/api/backup", requireAuth, function (req, res) {
   const products = db.prepare("SELECT * FROM products").all();
   res.setHeader("Content-Disposition", "attachment; filename=backup.json");
-  res.json({ createdAt: new Date().toISOString(), products: products });
+  const stock = db.prepare("SELECT * FROM stock").all();
+res.json({ createdAt: new Date().toISOString(), products: products, stock: stock });
 });
 
 app.get("/api/audit", requireAuth, function (req, res) {
