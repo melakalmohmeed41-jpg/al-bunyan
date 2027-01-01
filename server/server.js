@@ -80,6 +80,70 @@ app.put("/api/stock/:id", requireAuth, function (req, res) {
   logAction("stock", product.id, "qty " + qty);
   res.json({ product_id: product.id, qty, buy_price: buyPrice });
 });
+const orderTimes = new Map();
+
+app.post("/api/orders", function (req, res) {
+  const now = Date.now();
+  const recent = (orderTimes.get(req.ip) || []).filter(function (t) {
+    return now - t < 10 * 60 * 1000;
+  });
+  const waiting = db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'new'").get().n;
+  if (recent.length >= 10 || waiting >= 200) {
+    return res.status(429).json({ error: "طلبات كثيرة، حاول بعدين" });
+  }
+  const items = req.body.items;
+  if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
+    return res.status(400).json({ error: "طلب غير صحيح" });
+  }
+  const find = db.prepare("SELECT id, name, price, available FROM products WHERE id = ?");
+  const lines = [];
+  let total = 0;
+  for (const item of items) {
+    const qty = Number(item && item.qty);
+    const p = find.get(Number(item && item.id));
+    if (!p || p.available === 0 || !Number.isInteger(qty) || qty < 1 || qty > 99) {
+      return res.status(400).json({ error: "طلب غير صحيح" });
+    }
+    lines.push({ id: p.id, name: p.name, price: p.price, qty });
+    total += p.price * qty;
+  }
+  recent.push(now);
+  orderTimes.set(req.ip, recent);
+  const result = db
+    .prepare("INSERT INTO orders (at, items, total) VALUES (?, ?, ?)")
+    .run(new Date().toISOString(), JSON.stringify(lines), total);
+  res.status(201).json({ id: Number(result.lastInsertRowid), total });
+});
+app.get("/api/orders", requireAuth, function (req, res) {
+  res.json(db.prepare("SELECT * FROM orders WHERE status = 'new' ORDER BY id DESC").all());
+});
+
+app.put("/api/orders/:id", requireAuth, function (req, res) {
+  const status = req.body.status;
+  if (status !== "sold" && status !== "cancelled") {
+    return res.status(400).json({ error: "حالة غير صحيحة" });
+  }
+  const order = db.prepare("SELECT * FROM orders WHERE id = ? AND status = 'new'").get(req.params.id);
+  if (!order) {
+    return res.status(404).json({ error: "الطلب غير موجود أو متعالج" });
+  }
+  db.exec("BEGIN");
+  try {
+    if (status === "sold") {
+      const reduce = db.prepare("UPDATE stock SET qty = MAX(0, qty - ?) WHERE product_id = ?");
+      JSON.parse(order.items).forEach(function (line) {
+        reduce.run(line.qty, line.id);
+      });
+    }
+    db.prepare("UPDATE orders SET status = ? WHERE id = ?").run(status, order.id);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    return res.status(500).json({ error: "ما تغير شي، صار خطأ" });
+  }
+  logAction("order " + status, null, "order " + order.id);
+  res.json({ id: order.id, status });
+});
 app.post("/api/prices", requireAuth, function (req, res) {
   const category = req.body.category;
   const percent = Number(req.body.percent);

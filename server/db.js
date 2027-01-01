@@ -33,4 +33,13 @@ db.exec(`
     buy_price REAL NOT NULL DEFAULT 0
   )
 `);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    items TEXT NOT NULL,
+    total REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new'
+  )
+`);
 module.exports = db;
