@@ -182,6 +182,32 @@ app.post("/api/sales", requireAuth, function (req, res) {
   logAction("sale", null, "order " + id);
   res.status(201).json({ id, total });
 });
+app.get("/api/sales/today", requireAuth, function (req, res) {
+  res.json(db.prepare(
+    "SELECT * FROM orders WHERE status = 'counter' AND date(at, '+3 hours') = date('now', '+3 hours') ORDER BY id DESC"
+  ).all());
+});
+
+app.put("/api/sales/:id/cancel", requireAuth, function (req, res) {
+  const sale = db.prepare("SELECT * FROM orders WHERE id = ? AND status = 'counter'").get(req.params.id);
+  if (!sale) {
+    return res.status(404).json({ error: "الفاتورة غير موجودة أو ملغية" });
+  }
+  db.exec("BEGIN");
+  try {
+    const restore = db.prepare("UPDATE stock SET qty = qty + ? WHERE product_id = ?");
+    JSON.parse(sale.items).forEach(function (line) {
+      restore.run(line.qty, line.id);
+    });
+    db.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(sale.id);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    return res.status(500).json({ error: "ما انلغت الفاتورة" });
+  }
+  logAction("sale cancelled", null, "order " + sale.id);
+  res.json({ id: sale.id });
+});
 app.post("/api/prices", requireAuth, function (req, res) {
   const category = req.body.category;
   const percent = Number(req.body.percent);
