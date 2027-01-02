@@ -492,3 +492,30 @@ body {
   cursor: not-allowed;
   opacity: 0.6;
 }
+.request-btn {
+  display: block;
+  width: min(90%, 520px);
+  margin: 35px auto;
+  padding: 22px 20px;
+  background: linear-gradient(135deg, #25d366, #0b8f4d);
+  color: white;
+  font-size: 19px;
+  line-height: 1.9;
+  text-align: center;
+  white-space: pre-line;
+  text-decoration: none;
+  border: 3px solid #f1cf72;
+  border-radius: 22px;
+  animation: request-pulse 2s infinite;
+}
+
+.request-btn::first-line {
+  font-size: 27px;
+  font-weight: bold;
+}
+
+@keyframes request-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7); }
+  70% { box-shadow: 0 0 0 18px rgba(37, 211, 102, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+}

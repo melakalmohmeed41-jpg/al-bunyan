@@ -488,3 +488,14 @@ function saveSingleOrder(id) {
     sentSingles.delete(id);
   });
 }
+const requestLink = document.createElement("a");
+requestLink.className = "request-btn";
+requestLink.textContent = "🔍 ما لگيت طلبك؟\nراسلنا ونوفره إلك 💬";
+requestLink.target = "_blank";
+requestLink.href = "https://wa.me/" + phone;
+requestLink.addEventListener("click", function () {
+  const wanted = searchInput.value.trim();
+  const text = "السلام عليكم، أدور على منتج ما لگيته بالمتجر: " + wanted;
+  requestLink.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(text);
+});
+document.querySelector("footer").before(requestLink);
