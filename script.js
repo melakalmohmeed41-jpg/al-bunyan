@@ -74,6 +74,12 @@ loadProducts().then(function (data) {
   cartBtn.disabled = true;
   box.querySelector(".order-btn").remove();
 }
+const orderLink = box.querySelector(".order-btn");
+if (orderLink) {
+  orderLink.addEventListener("click", function () {
+    saveSingleOrder(product.id);
+  });
+}
     container.appendChild(box);
   });
 
@@ -215,6 +221,9 @@ function openProduct(id) {
   cartBtn.disabled = true;
   order.remove();
 }
+order.addEventListener("click", function () {
+  saveSingleOrder(product.id);
+});
   modalContent.appendChild(actions);
   productModal.classList.add("open");
 }
@@ -463,3 +472,19 @@ document.addEventListener("keydown", function (e) {
     closeCart();
   }
 });
+const sentSingles = new Set();
+
+function saveSingleOrder(id) {
+  if (sentSingles.has(id)) {
+    return;
+  }
+  sentSingles.add(id);
+  fetch(API_URL.replace("/api/products", "/api/orders"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: [{ id: id, qty: 1 }] }),
+    keepalive: true
+  }).catch(function () {
+    sentSingles.delete(id);
+  });
+}
