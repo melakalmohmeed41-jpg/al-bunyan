@@ -144,6 +144,44 @@ app.put("/api/orders/:id", requireAuth, function (req, res) {
   logAction("order " + status, null, "order " + order.id);
   res.json({ id: order.id, status });
 });
+app.post("/api/sales", requireAuth, function (req, res) {
+  const items = req.body.items;
+  if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
+    return res.status(400).json({ error: "فاتورة غير صحيحة" });
+  }
+  const find = db.prepare("SELECT id, name, price FROM products WHERE id = ?");
+  const findStock = db.prepare("SELECT buy_price FROM stock WHERE product_id = ?");
+  const lines = [];
+  let total = 0;
+  for (const item of items) {
+    const qty = Number(item && item.qty);
+    const p = find.get(Number(item && item.id));
+    if (!p || !Number.isInteger(qty) || qty < 1 || qty > 9999) {
+      return res.status(400).json({ error: "فاتورة غير صحيحة" });
+    }
+    const s = findStock.get(p.id);
+    lines.push({ id: p.id, name: p.name, price: p.price, buy: s ? s.buy_price : 0, qty });
+    total += p.price * qty;
+  }
+  let id;
+  db.exec("BEGIN");
+  try {
+    const result = db
+      .prepare("INSERT INTO orders (at, items, total, status) VALUES (?, ?, ?, 'counter')")
+      .run(new Date().toISOString(), JSON.stringify(lines), total);
+    id = Number(result.lastInsertRowid);
+    const reduce = db.prepare("UPDATE stock SET qty = MAX(0, qty - ?) WHERE product_id = ?");
+    lines.forEach(function (line) {
+      reduce.run(line.qty, line.id);
+    });
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    return res.status(500).json({ error: "ما انحفظ البيع" });
+  }
+  logAction("sale", null, "order " + id);
+  res.status(201).json({ id, total });
+});
 app.post("/api/prices", requireAuth, function (req, res) {
   const category = req.body.category;
   const percent = Number(req.body.percent);
